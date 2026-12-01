@@ -13,7 +13,7 @@ Static files only. Audio is decoded with Web Audio and measured in JavaScript (I
 
 ## Status
 
-Done: scaffold, specs, steering, hooks, agents, MCP, test runner, Pages deploy (live at https://promo312.github.io/plusg/), generated audio fixtures with ffmpeg oracle files, the JS meter (checked against the oracle), the score, and the load and sheet UI (T0 to T5). Not built yet: lyric tap-along, fixes, CD+G encoder and decoder, previews, one-sheet and clip export. Features are tracked in [.kiro/specs/plusg/tasks.md](.kiro/specs/plusg/tasks.md).
+Tasks T0 to T13 are done: scaffold, specs, steering, hooks, agents, MCP, Pages deploy, generated fixtures with ffmpeg oracle files, the JS meter, the score, the load and sheet UI, lyric tap-along, fixes, the CD+G encoder and decoder, retro and modern previews, `.cdg`, one-sheet (HTML and PDF) and clip export, and the phone, accessibility, no-network and no-third-party-marks pass. Live at https://promo312.github.io/plusg/. Open: the Kiro write-up (T14) and the stretch task (T15). Tasks are tracked in [.kiro/specs/plusg/tasks.md](.kiro/specs/plusg/tasks.md).
 
 ## Run locally
 
@@ -32,7 +32,10 @@ npm run fixtures  # regenerate fixtures/ (needs ffmpeg)
 ```bash
 npm test          # unit + property tests
 npm run check     # lint + typecheck + tests
+npm run build && npm run e2e   # headless Chrome on the judged path (needs /usr/bin/google-chrome, or set CHROME_PATH)
 ```
+
+`npm run e2e` serves `dist/`, runs the sample, a fix, both previews and every download at 390, 360 and 1280 px, and fails on any cross-origin request, console error, page error, horizontal scroll or tap target under 44 px. Screenshots go to `tmp/` (gitignored). The Lyrics and Release players pause each other, so only one plays at a time.
 
 ## Rubric
 

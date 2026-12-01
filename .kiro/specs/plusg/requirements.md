@@ -33,7 +33,7 @@ Independent musician finishing a song; hackathon judge evaluating the app on a l
 - R3.1 The system shall encode the cue list as a CD+G packet stream and offer it as a `.cdg` download beside the audio (see `../disc-onesheet`).
 - R3.2 The retro preview shall be drawn by decoding that same packet stream. The system shall have no separate renderer for it.
 - R3.3 The system shall draw a clean modern lyric preview from the same cue list.
-- R3.4 When the user exports a one-sheet, the system shall produce HTML and PDF containing title, artist, writers, duration, total score, and every category mark, reason and measured number.
+- R3.4 When the user exports a one-sheet, the system shall produce HTML and PDF containing title, artist, writers, duration, total score out of 100, and every category mark with weight, reason and measured number, plus whether fixes were applied, the rubric version and the date.
 - R3.5 When the user exports a preview clip, the system shall record the preview canvas and audio with MediaRecorder to a WebM (or MP4 where the browser supports it) file.
 - R3.6 The system shall describe the retro view as an homage to CD+G and shall not claim compatibility with every legacy player.
 - R3.7 The UI shall not show a Compact Disc logo or any other third-party mark.
@@ -43,6 +43,8 @@ Independent musician finishing a song; hackathon judge evaluating the app on a l
 - R4.2 The system shall make no network request on the judged path after the static files load, and shall use no paid API.
 - R4.3 The repository shall contain only generated audio fixtures (ffmpeg tones, noise, silence, clipped tone), documented in `fixtures/README.md`. No commercial recordings.
 - R4.4 The UI and docs shall be in English.
+- R4.5 The UI shall have headings in order, a label on every control, a visible focus ring, text contrast of at least 4.5:1, live regions for score changes and errors, and a text alternative for each canvas that states the current lyric line.
+- R4.6 Only one audio element shall play at a time: starting the Lyrics player or the Release player pauses the other.
 
 ## Property tests (derived from EARS)
 | ID | Property | Source |

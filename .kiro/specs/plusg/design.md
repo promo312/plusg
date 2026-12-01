@@ -44,19 +44,25 @@ docs/             RUBRIC.md, spikes.md, kiro-log.md, HOW_WE_USED_KIRO.md (T14)
 - A failed load never replaces the current sheet.
 
 ## Fix
-Fixes are parameters applied to the decoded original: `{ trimStartSec, trimEndSec, gainDb }`. Applying a fix renders a new buffer, runs `analyze` on it, and scores from the new measurement. Revert drops the parameters. Loudness gain = min(target - measured, ceiling - truePeak). If the result is below the target, the UI says the target is not reachable by gain alone and shows the loudness reached. Fixed audio can be downloaded as WAV.
+Fixes are parameters applied to the decoded original: `{ trimStartSec, trimEndSec, gainDb }`. Applying a fix renders new channel data, runs `analyze` on it (in the worker), and scores from the new measurement. Revert drops that fix and the audio is rendered again from the untouched original (all fixes reverted gives back the original measurement). Code: `src/shared/audio/fix.ts` (pure), `src/shared/audio/wav.ts` (16-bit PCM WAV encoder), `web/FixesPanel.tsx`.
+- Trim: recommended when leading silence is over 1.5 s or trailing silence is over 3 s (the rubric limits). It keeps 0.25 s of lead-in and 0.5 s of tail, so `trimStartSec = leading - 0.25` and `trimEndSec = trailing - 0.5`, each only on a side over its limit. Applying a trim clamps both values to the measured silence (first and last sample above -50 dBFS), so no audible sample is ever removed (R2.2, P4). No fade is added: trims only remove silence and the kept tail is already below -50 dBFS.
+- Loudness: `gainDb = min(target - measured, ceiling - truePeak - 0.01)`, target -14 LUFS, ceiling -1 dBTP (`rubric.ts`). The 0.01 dB guard absorbs float32 rounding and 16-bit WAV quantization so the re-measured true peak stays at or under the ceiling (R2.6, P6). When nothing passes the loudness gate (digital silence, or audio under 400 ms) the gain is never positive: it is 0, or negative if the true peak is above the ceiling. Recommended when loudness is more than 1 LU from the target or the true peak is above the ceiling. If the peak cap is the smaller term, the UI says the target is not reachable by gain alone and shows the loudness reached (R2.4).
+- Order: trim first, re-measure, compute the gain from that measurement, apply, re-measure again. The score uses the last measurement.
+- Lyric cues: a trim shifts cues with `shiftCues` (R-LYR-6). Reverting the trim restores the cues from before it. The tap-along player plays the fixed audio while a fix is applied.
+- Other categories below full marks (lyrics, metadata) get a plain recommendation that needs the user (R2.1).
+- The panel shows the before and after score. "Download fixed WAV" writes the 16-bit PCM WAV of the fixed audio.
 
 ## Lyrics
 Tap-along: audio plays, the artist taps once per line, each line can be nudged by 50 ms steps. The sample ships with `fixtures/sample.cues.json`. Automatic alignment is a stretch task.
 
 ## Release
 - `src/shared/cdg/encode.ts` turns cues into a 24-byte packet stream at 300 packets per second. `decode.ts` is a minimal CD+G interpreter that rebuilds the 300 x 216 screen. The canvas preview runs the decoder over the same bytes that are downloaded as `.cdg` (P7).
-- The modern preview draws the same cue list with clean type.
-- One-sheet: HTML built from a pure template function (so tests can assert fields, P5). PDF is produced from the same HTML in the browser (spike in T11).
+- The modern preview draws the same cue list with clean type: current line large and highlighted, previous and next lines dimmer.
+- Release panel (T9, T10): the encoded `Uint8Array` is held once (memoised on cues, duration and preset) and is used for both the `.cdg` download and the retro canvas. One transport (play, pause, seek bar, time) drives a single audio element, the retro canvas and the modern canvas from `audio.currentTime` in a requestAnimationFrame loop. The retro decoder is reused while time moves forward and restarts from packet 0 on a seek back. The retro canvas is scaled by an integer factor where the width allows, with `image-rendering: pixelated`. Download names pair by base name: `<base>.cdg` and `<base>.wav` (or the original extension when no fix is applied). Pure helpers live in `src/shared/preview.ts`.
+- One-sheet: HTML built from a pure template function (so tests can assert fields, P5). The PDF comes from a small pure PDF 1.4 writer (`src/shared/pdf.ts`), not from the HTML and not from `window.print()`; decided in T11, see `docs/spikes.md`.
 - Clip: canvas `captureStream` plus audio from an `AudioContext` destination, recorded with MediaRecorder.
 
 ## Open questions
-- PDF without a server: print stylesheet plus `window.print()`, or a small pure-JS PDF writer. Decide in T11 and log in `docs/spikes.md`.
 - Cost of 4x oversampled true peak on long tracks on phones. Measured in T3: `analyze` takes about 2.8 s in Node for 5 minutes of 44.1 kHz stereo (see `docs/spikes.md`). Phone timing is still unmeasured; T5 should run the analysis off the main thread or show progress.
 
 ## Deploy
