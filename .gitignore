@@ -7,4 +7,5 @@ coverage/
 !.env.example
 .DS_Store
 tmp/
+fixtures/sample.cdg
 # NOTE: .kiro/ must stay tracked. Never ignore it or its subfolders.

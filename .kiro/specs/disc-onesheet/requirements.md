@@ -13,8 +13,10 @@
 ## Previews and one-sheet
 - R-UI-1 The retro preview shall scale the 300 x 216 screen with nearest-neighbour.
 - R-UI-2 The modern preview shall use the same cues and highlight the current line.
-- R-UI-3 The one-sheet shall include title, artist, writers, duration, total score, five category marks with reasons and measured numbers, and the rubric version.
-- R-UI-4 The HTML one-sheet shall be self-contained (inline CSS, no network).
-- R-UI-5 The preview clip shall be at most 30 seconds.
+- R-UI-3 The one-sheet shall include title, artist, writers, duration, total score out of 100, all five category marks with weight, reason and measured numbers with units, whether fixes were applied, the rubric version, and the date. An empty credit field reads "Not set".
+- R-UI-4 The HTML one-sheet shall be self-contained: inline CSS, no scripts, no network requests, no external fonts or images.
+- R-UI-5 The preview clip shall be at most 30 seconds, start at the current playhead (at 0 when less than 1 s remains), show a recording state with a stop button, and leave normal playback working afterwards. The user chooses the retro or the modern view (default retro). The file is WebM, or MP4 where the browser records only MP4. Where MediaRecorder is missing, the UI says so in one plain sentence and disables the button.
+- R-UI-8 The PDF one-sheet shall be a single-page PDF 1.4 file (A4 by default, Letter available) written by a small pure function with the Helvetica base font, text and rules only, correct xref offsets and no dependency. It downloads directly with no print dialog. Characters Helvetica WinAnsi in ASCII cannot encode are mapped (accents stripped, typographic quotes and dashes to ASCII, anything else to `?`). It carries the same required fields as the HTML, so P5 holds for both.
 - R-UI-6 Layout shall have no horizontal scroll at 360 px width and tap targets of at least 44 px.
 - R-UI-7 The UI shall not show a Compact Disc logo or any other third-party mark.
+- R-CDG-9 The header shall send Memory Preset before Border Preset, and our decoder shall match libavcodec "cdgraphics" (ffmpeg) pixel for pixel on the full 300 x 216 frame for streams the encoder writes. Dev oracle: `tests/oracle/cdg.oracle.test.ts` (skipped without ffmpeg).
