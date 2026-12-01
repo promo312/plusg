@@ -15,6 +15,9 @@ export const CATEGORIES: readonly Category[] = [
   { id: "ending", name: "Length and ending", weight: 20 },
 ] as const;
 
+/** Matches the heading of docs/RUBRIC.md. */
+export const RUBRIC_VERSION = "v1";
+
 export const LOUDNESS_TARGET_LUFS = -14;
 export const TRUE_PEAK_CEILING_DBTP = -1;
 
