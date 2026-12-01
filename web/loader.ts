@@ -1,4 +1,5 @@
 import type { Analysis } from "../src/shared/audio/analyze";
+import type { FixParams, FixSelection } from "../src/shared/audio/fix";
 import { LoadError, checkDecoded, checkFileBeforeDecode, wavSampleRate } from "../src/shared/load";
 import type { LyricsInput } from "../src/shared/score";
 import type { AnalyzeRequest, AnalyzeResponse } from "./analyze.worker";
@@ -9,7 +10,11 @@ import sampleLyricsUrl from "../fixtures/sample.lyrics.txt?url";
 export interface Loaded {
   name: string;
   analysis: Analysis;
+  /** Decoded original. Never modified; fixes render copies of it. */
+  original: { channels: Float32Array[]; sampleRate: number };
   lyrics: LyricsInput | null;
+  /** Object URL of the audio, for playback in the tap-along panel. */
+  audioUrl: string;
 }
 
 async function decode(bytes: ArrayBuffer): Promise<{ channels: Float32Array[]; sampleRate: number }> {
@@ -25,7 +30,7 @@ async function decode(bytes: ArrayBuffer): Promise<{ channels: Float32Array[]; s
   return { channels, sampleRate: buffer.sampleRate };
 }
 
-function analyzeInWorker(channels: Float32Array[], sampleRate: number): Promise<Analysis> {
+function callWorker(req: AnalyzeRequest): Promise<AnalyzeResponse & { ok: true }> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./analyze.worker.ts", import.meta.url), { type: "module" });
     const done = (fn: () => void) => {
@@ -33,24 +38,42 @@ function analyzeInWorker(channels: Float32Array[], sampleRate: number): Promise<
       fn();
     };
     worker.onmessage = (ev: MessageEvent<AnalyzeResponse>) =>
-      done(() => (ev.data.ok ? resolve(ev.data.analysis) : reject(new LoadError("unknown"))));
+      done(() => (ev.data.ok ? resolve(ev.data) : reject(new LoadError("unknown"))));
     worker.onerror = () => done(() => reject(new LoadError("unknown")));
-    const req: AnalyzeRequest = { channels, sampleRate };
-    worker.postMessage(req, channels.map((c) => c.buffer));
+    worker.postMessage(req, req.channels.map((c) => c.buffer));
   });
 }
 
-async function measure(bytes: ArrayBuffer): Promise<Analysis> {
+/** The worker gets copies, so the original stays intact on this thread. */
+const copy = (channels: Float32Array[]) => channels.map((c) => c.slice());
+
+export interface FixOutcome {
+  analysis: Analysis;
+  channels: Float32Array[];
+  params: FixParams;
+  limitedByPeak: boolean;
+}
+
+export async function renderFixes(original: Loaded["original"], base: Analysis, selection: FixSelection): Promise<FixOutcome> {
+  const r = await callWorker({ channels: copy(original.channels), sampleRate: original.sampleRate, fix: { base, selection } });
+  if (!r.fixed) throw new LoadError("unknown");
+  return { analysis: r.analysis, ...r.fixed };
+}
+
+async function measure(bytes: ArrayBuffer): Promise<{ analysis: Analysis; original: Loaded["original"] }> {
   const { channels, sampleRate } = await decode(bytes);
   const bad = checkDecoded(channels, sampleRate);
   if (bad) throw new LoadError(bad);
-  return analyzeInWorker(channels, sampleRate);
+  const { analysis } = await callWorker({ channels: copy(channels), sampleRate });
+  return { analysis, original: { channels, sampleRate } };
 }
 
 export async function loadFile(file: File): Promise<Loaded> {
   const bad = checkFileBeforeDecode(file);
   if (bad) throw new LoadError(bad);
-  return { name: file.name, analysis: await measure(await file.arrayBuffer()), lyrics: null };
+  const bytes = await file.arrayBuffer();
+  const { analysis, original } = await measure(bytes.slice(0));
+  return { name: file.name, analysis, original, lyrics: null, audioUrl: URL.createObjectURL(new Blob([bytes], { type: file.type || "audio/mpeg" })) };
 }
 
 export async function loadSample(): Promise<Loaded> {
@@ -60,7 +83,9 @@ export async function loadSample(): Promise<Loaded> {
     return r;
   };
   const [wav, cues] = await Promise.all([get(sampleWavUrl), get(sampleCuesUrl)]);
-  void sampleLyricsUrl; // shipped beside the cues; the lyric UI (T6) reads it
+  void sampleLyricsUrl; // shipped beside the cues; the cues carry the same line text
   const lyrics = (await cues.json()) as LyricsInput;
-  return { name: "sample.wav", analysis: await measure(await wav.arrayBuffer()), lyrics };
+  const bytes = await wav.arrayBuffer();
+  const { analysis, original } = await measure(bytes.slice(0));
+  return { name: "sample.wav", analysis, original, lyrics, audioUrl: URL.createObjectURL(new Blob([bytes], { type: "audio/wav" })) };
 }
