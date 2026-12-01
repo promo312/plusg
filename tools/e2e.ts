@@ -1,5 +1,5 @@
 // End-to-end check on the judged path in headless Chrome. Development only (npm run e2e).
-// Serves dist/ from a local static server and asserts: every request is same-origin, no console
+// Serves dist/ from a local static server (or, with E2E_URL, runs against that URL) and asserts: every request is same-origin, no console
 // errors, no page errors, no horizontal scroll at phone widths, and the downloads exist.
 import http from "node:http";
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -14,7 +14,9 @@ const shots = join(root, "tmp", "e2e");
 const chrome = process.env.CHROME_PATH ?? "/usr/bin/google-chrome";
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wav": "audio/wav", ".json": "application/json", ".txt": "text/plain" };
 
-if (!existsSync(join(dist, "index.html"))) throw new Error("dist/ is missing. Run npm run build first.");
+const liveUrl = process.env.E2E_URL ? new URL(process.env.E2E_URL) : undefined;
+const record = process.env.E2E_RECORD === "1";
+if (!liveUrl && !existsSync(join(dist, "index.html"))) throw new Error("dist/ is missing. Run npm run build first.");
 mkdirSync(shots, { recursive: true });
 
 const server = http.createServer((req, res) => {
@@ -27,8 +29,9 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
   createReadStream(file).pipe(res);
 });
-await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+if (!liveUrl) await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+const origin = liveUrl ? liveUrl.origin : `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+const startUrl = liveUrl ? liveUrl.href : origin + "/";
 
 const problems: string[] = [];
 const fail = (m: string) => problems.push(m);
@@ -62,7 +65,9 @@ async function smallTargets(page: Page, label: string) {
 
 async function run(width: number, height: number, full: boolean) {
   const label = `${width}px`;
-  const page = await browser.newPage();
+  // Fresh incognito-style context per run: no cache, no storage, like a private window.
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
   await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: width < 600, hasTouch: width < 600 });
   page.on("console", (m) => {
     if (m.type() === "error" || (m.type() as string) === "warn") fail(`${label}: console ${m.type()}: ${m.text()}`);
@@ -77,9 +82,12 @@ async function run(width: number, height: number, full: boolean) {
   const cdp = await page.createCDPSession();
   const dir = join(downloads, String(width));
   mkdirSync(dir, { recursive: true });
-  await cdp.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dir });
+  await cdp.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dir, browserContextId: context.id });
 
-  await page.goto(origin + "/", { waitUntil: "networkidle0" });
+  const recorder = record && (width === 390 || width === 1280)
+    ? await page.screencast({ path: join(shots, `e2e-${liveUrl ? "live" : "local"}-${width}.webm`) as `${string}.webm` })
+    : undefined;
+  await page.goto(startUrl, { waitUntil: "networkidle0" });
   await page.screenshot({ path: join(shots, `${width}-0-start.png`), fullPage: true });
   await scrollWidthOk(page, `${label} start`, width);
 
@@ -184,7 +192,9 @@ async function run(width: number, height: number, full: boolean) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(shots, `${width}-1-judged.png`), fullPage: true });
   console.log(`${label}: score ${before} -> ${after}, downloads ${readdirSync(dir).join(", ") || "none"}`);
+  await recorder?.stop();
   await page.close();
+  await context.close();
 }
 
 try {
@@ -195,11 +205,11 @@ try {
   fail(`run aborted: ${e instanceof Error ? e.message : String(e)}`);
 } finally {
   await browser.close();
-  server.close();
+  if (!liveUrl) server.close();
   rmSync(downloads, { recursive: true, force: true });
 }
 
-console.log(`requests seen: ${requests.size}, all same-origin (blob and data aside)`);
+console.log(`target: ${startUrl}\nrequests seen: ${requests.size}, all same-origin (blob and data aside)`);
 if (problems.length) {
   console.error(`E2E FAILED:\n- ${[...new Set(problems)].join("\n- ")}`);
   process.exit(1);

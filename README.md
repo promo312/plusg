@@ -35,7 +35,9 @@ npm run check     # lint + typecheck + tests
 npm run build && npm run e2e   # headless Chrome on the judged path (needs /usr/bin/google-chrome, or set CHROME_PATH)
 ```
 
-`npm run e2e` serves `dist/`, runs the sample, a fix, both previews and every download at 390, 360 and 1280 px, and fails on any cross-origin request, console error, page error, horizontal scroll or tap target under 44 px. Screenshots go to `tmp/` (gitignored). The Lyrics and Release players pause each other, so only one plays at a time.
+`npm run e2e` serves `dist/`, runs the sample, a fix, both previews and every download at 390, 360 and 1280 px, and fails on any cross-origin request, console error, page error, horizontal scroll or tap target under 44 px. Screenshots go to `tmp/` (gitignored).
+
+`npm run e2e:live` runs the same path against the deployed site (any URL via `E2E_URL`, no local build or server) in a fresh incognito context. `E2E_RECORD=1` also records a video at 390 and 1280 px to `tmp/e2e/` (needs ffmpeg). The Lyrics and Release players pause each other, so only one plays at a time.
 
 ## Rubric
 

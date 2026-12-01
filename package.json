@@ -21,7 +21,8 @@
     "check": "npm run lint && npm run typecheck && npm test",
     "cdg:sample": "node tools/make-sample-cdg.ts",
     "cdg:png": "node tools/cdg-to-png.ts",
-    "e2e": "node tools/e2e.ts"
+    "e2e": "node tools/e2e.ts",
+    "e2e:live": "E2E_URL=https://promo312.github.io/plusg/ node tools/e2e.ts"
   },
   "dependencies": {
     "react": "^19.0.0",
