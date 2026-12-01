@@ -38,3 +38,19 @@ One entry per working session: date, Kiro surface, what was asked, what the spec
   - Property tests: they have not caught a defect in product code yet.
 - **Credits:** turns 1 to 4 used 13.67 (3.43, 3.57, 3.01, 3.67). Running total 22.08 / 4000 used, 3977.92 remaining before this logging turn. Its small cost is counted in the next entry.
 - **Next:** T6 lyrics and tap-along (needs Ninja's demo song by Tue Nov 24), then T7 fixes.
+
+## 2026-12-01 (Tuesday), session 3
+
+- **Kiro surface:** CLI (kiro-cli 3.5, `chat --no-interactive`, one new chat per turn), driven by the operator.
+- **Turn 1:** T6 lyrics and tap-along (2.34 credits). `npm audit` flagged a critical cross-spawn advisory already in the lockfile. `npm audit fix` cleared it.
+- **Turn 2:** T7 fixes (4.09). Property P6 caught a defect: on audio shorter than 400 ms no loudness block passes the gate, so the computed gain could push the true peak above the ceiling. Gain is now never positive in that case and is capped.
+- **Turn 3:** T8 CD+G encoder and decoder (4.46).
+- **Turn 4:** T8 follow-up (3.08). The operator decoded `sample.cdg` with ffmpeg's cdgraphics decoder, which we did not write, and saw missing characters. The cause of that report was the frame sampling method: ffmpeg emits a frame only when a packet changes the picture. The new ffmpeg oracle test then found a real bug. Border Preset was sent before Memory Preset, and Memory Preset fills the whole frame, so the border colour was lost in other decoders while our decoder hid it. With the fix our decoder matches ffmpeg pixel for pixel on four cue lists.
+- **Turn 5:** T9 and T10 previews and `.cdg` download (4.22).
+- **Turn 6:** T11 one-sheet HTML and PDF with its own PDF writer, and T12 clip export (8.57).
+- **Turn 7:** T13 phone, accessibility and no-network e2e (4.22). The e2e found the Lyrics panel rendering twice after a fix (shared React key).
+- **Turn 8:** T14 and this log. Its cost goes in the next entry. The task ticks for T9 and T10 had been lost in a later edit and were restored.
+- **Hooks:** none fired. Hooks run in the IDE and this session used the CLI.
+- **Custom agents:** the agents in `.kiro/agents` were not selected with `--agent` in this session.
+- **Credits:** session 3 turns 1 to 7 used 30.98. Running total 53.46 / 4000 used, 3946.54 remaining before this turn. The 800 reserve is untouched.
+- **Next:** T15 stretch (automatic lyric alignment) only if time allows; final checks and submission.

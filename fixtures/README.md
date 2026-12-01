@@ -45,3 +45,7 @@ For digital silence ffmpeg reports integrated loudness `-70.0 LUFS` (the absolut
 ## Sample lyrics and cues
 
 `sample.lyrics.txt` holds eight original placeholder lines written for this project. `sample.cues.json` is `{ "file", "lines": [{ "startMs", "text" }] }` with `startMs` strictly increasing and non-negative. Line n starts with chord n, at 1500 + 4250 n ms.
+
+## sample.cdg
+
+`sample.cdg` is generated, not recorded, and is git-ignored. Run `npm run cdg:sample` to create it; the command encodes `sample.cues.json` (38 s, preset Night) with `src/shared/cdg/encode.ts`. It holds only the original placeholder lyrics drawn with the project's own bitmap font. Inspect it with `npm run cdg:png -- fixtures/sample.cdg 6.0 tmp/out.png`.

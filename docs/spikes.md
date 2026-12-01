@@ -10,3 +10,9 @@ Record each spike: question, what it taught, how the spec changed.
 - **Cost:** `analyze` on 5 min of 44.1 kHz stereo takes about 2.8 s in Node. Not measured on a phone.
 - **Spec change:** clipped sample threshold is 32767/32768, not 1.0.
 
+
+## T11: PDF without a server or a library (2026-12-01)
+
+- **Question:** print stylesheet plus `window.print()`, or a pure PDF writer?
+- **Decision:** a pure writer (`src/shared/pdf.ts`). `window.print()` opens a dialog, cannot be tested in Node and cannot be asserted for P5. The writer needs only Helvetica (a standard font, no embedding), text and rules, so a single page of about 150 lines of code is enough.
+- **Limits:** ASCII only (other characters are mapped, see R-UI-8), one page, layout shrinks from 10 pt to 7 pt before it would overflow, credit and reason text is clamped to 200 characters.
